@@ -5,7 +5,7 @@ release's regular resources, so this blocks the install until Postgres is up.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "hush-am-demo-app.fullname" . }}-postgres-wait
+  name: {{ include "hush-am-demo-app.postgresName" . }}-wait
   namespace: {{ .Release.Namespace }}
   labels:
     app.kubernetes.io/name: {{ include "hush-am-demo-app.name" . }}
@@ -31,7 +31,7 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: PGHOST
-              value: {{ printf "%s-postgres.%s.svc.cluster.local" (include "hush-am-demo-app.fullname" .) .Release.Namespace | quote }}
+              value: {{ include "hush-am-demo-app.postgresHost" . | quote }}
             - name: PGPORT
               value: {{ .Values.postgres.port | quote }}
             - name: PGUSER

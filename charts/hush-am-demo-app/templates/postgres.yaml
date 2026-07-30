@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "hush-am-demo-app.fullname" . }}-postgres
+  name: {{ include "hush-am-demo-app.postgresName" . }}
   namespace: {{ .Release.Namespace }}
   labels:
     app.kubernetes.io/name: {{ include "hush-am-demo-app.name" . }}
@@ -32,7 +32,7 @@ spec:
           emptyDir: {}
         - name: postgres-init
           configMap:
-            name: {{ include "hush-am-demo-app.fullname" . }}-postgres-init
+            name: {{ include "hush-am-demo-app.postgresName" . }}-init
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}

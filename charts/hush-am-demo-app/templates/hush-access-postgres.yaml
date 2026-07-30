@@ -20,7 +20,7 @@ spec:
   description: Root credential used by Hush to broker Postgres access
   config:
     db_name: {{ .Values.postgres.dbName | quote }}
-    host: {{ default (printf "%s-postgres.%s.svc.cluster.local" (include "hush-am-demo-app.fullname" .) .Release.Namespace) .Values.hush.postgresCredential.host | quote }}
+    host: {{ default (include "hush-am-demo-app.postgresHost" .) .Values.hush.postgresCredential.host | quote }}
     port: {{ .Values.postgres.port }}
     ssl_mode: {{ .Values.hush.postgresCredential.sslMode | quote }}
     username: {{ .Values.postgres.rootUsername | quote }}
