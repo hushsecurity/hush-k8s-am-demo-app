@@ -32,6 +32,11 @@ hooks:
 hush:
   namespace: hush-security
 
+  # When false, spec.enabled is left off the policies so they can be
+  # enabled/disabled from the Hush UI without the operator reverting it.
+  managePolicyEnabled: false
+  policyEnabled: true
+
   postgresCredential:
     name: hush-am-demo-app-postgres
     privilegeName: hush-am-demo-app-postgres-read

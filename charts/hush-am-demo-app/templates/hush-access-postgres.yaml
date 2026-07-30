@@ -54,7 +54,9 @@ metadata:
 spec:
   name: {{ .Values.hush.postgresCredential.policyName }}
   description: Inject Postgres credentials into setup demo-app python client
-  enabled: true
+  {{- if .Values.hush.managePolicyEnabled }}
+  enabled: {{ .Values.hush.policyEnabled }}
+  {{- end }}
   accessCredentialRef:
     name: {{ .Values.hush.postgresCredential.name }}
   accessPrivilegeRefs:
