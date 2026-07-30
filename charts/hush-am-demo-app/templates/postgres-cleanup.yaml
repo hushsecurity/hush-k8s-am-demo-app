@@ -1,0 +1,90 @@
+{{- /*
+Hook resources are not tracked in the release, so `helm uninstall` does not
+remove the Postgres hooks — this does.
+*/}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-5"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-5"
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps"]
+    verbs: ["get", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-5"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "0"
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      serviceAccountName: {{ include "hush-am-demo-app.fullname" . }}-postgres-cleanup
+      restartPolicy: Never
+      containers:
+        - name: cleanup
+          image: {{ .Values.hooks.kubectlImage }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              NS={{ .Release.Namespace }}
+              kubectl delete --ignore-not-found -n "$NS" \
+                deployment/{{ include "hush-am-demo-app.fullname" . }}-postgres \
+                service/{{ include "hush-am-demo-app.fullname" . }}-postgres \
+                configmap/{{ include "hush-am-demo-app.fullname" . }}-postgres-init \
+                job/{{ include "hush-am-demo-app.fullname" . }}-postgres-wait
+              echo "Postgres hook resources removed."
