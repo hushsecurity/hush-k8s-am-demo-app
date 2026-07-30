@@ -7,6 +7,11 @@ metadata:
     app.kubernetes.io/name: {{ include "hush-am-demo-app.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: postgres
+  annotations:
+    # Phase (a): Hush applies the policy against a live database, see README.
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+    helm.sh/hook-weight: "-20"
 spec:
   replicas: 1
   selector:

@@ -22,6 +22,11 @@ pythonClient:
     pullPolicy: Always
   pollIntervalSeconds: 15
 
+hooks:
+  kubectlImage: bitnami/kubectl:latest
+  postgresReadyTimeoutSeconds: 300
+  policySyncTimeoutSeconds: 120
+
 hush:
   namespace: hush-security
 

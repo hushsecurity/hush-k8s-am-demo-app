@@ -99,20 +99,38 @@ spec:
       restartPolicy: Never
       containers:
         - name: restart
-          image: bitnami/kubectl:latest
+          image: {{ .Values.hooks.kubectlImage }}
+          env:
+            - name: TIMEOUT_SECONDS
+              value: {{ .Values.hooks.policySyncTimeoutSeconds | quote }}
           command:
             - sh
             - -c
             - |
-              echo "Waiting for Hush AM to reconcile dynamic policy..."
-              for i in $(seq 1 60); do
-                STATUS=$(kubectl get accesspolicy {{ .Values.hush.postgresCredential.policyName }} -n {{ .Values.hush.namespace }} -o jsonpath='{.status.uamStatus}' 2>/dev/null)
-                if [ "$STATUS" = "ok" ]; then
-                  echo "Dynamic policy synced after ${i}s"
-                  break
-                fi
-                echo "  Policy status: ${STATUS:-pending} (${i}/60)"
-                sleep 1
+              set -u
+              HUSH_NS={{ .Values.hush.namespace }}
+              POLICIES="{{ .Values.hush.postgresCredential.policyName }} {{ .Values.hush.staticSecret.policyName }}"
+
+              for POLICY in $POLICIES; do
+                echo "Waiting for Hush AM to reconcile AccessPolicy/${POLICY}..."
+                DEADLINE=$(( $(date +%s) + TIMEOUT_SECONDS ))
+                while true; do
+                  STATUS=$(kubectl get accesspolicy "$POLICY" -n "$HUSH_NS" \
+                    -o jsonpath='{.status.uamStatus}' 2>/dev/null || true)
+                  if [ "$STATUS" = "ok" ]; then
+                    echo "  ${POLICY}: ok"
+                    break
+                  fi
+                  if [ "$(date +%s)" -ge "$DEADLINE" ]; then
+                    echo "  WARNING: ${POLICY} did not reach uamStatus=ok within ${TIMEOUT_SECONDS}s (last seen: ${STATUS:-pending})" >&2
+                    kubectl get accesspolicy "$POLICY" -n "$HUSH_NS" -o jsonpath='  statusCode: {.status.statusCode}{"\n"}  statusDetail: {.status.statusDetail}{"\n"}' 2>/dev/null || true
+                    break
+                  fi
+                  echo "  ${POLICY}: ${STATUS:-pending}"
+                  sleep 2
+                done
               done
-              echo "Restarting client deployment to trigger admission webhook..."
+
+              # Phase (c): credentials are injected at admission time.
+              echo "Restarting client deployment to trigger credential injection..."
               kubectl rollout restart deployment/{{ default (include "hush-am-demo-app.fullname" .) .Values.pod.name }} -n {{ .Release.Namespace }}
