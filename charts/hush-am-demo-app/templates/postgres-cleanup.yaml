@@ -83,8 +83,8 @@ spec:
               set -e
               NS={{ .Release.Namespace }}
               kubectl delete --ignore-not-found -n "$NS" \
-                deployment/{{ include "hush-am-demo-app.fullname" . }}-postgres \
-                service/{{ include "hush-am-demo-app.fullname" . }}-postgres \
-                configmap/{{ include "hush-am-demo-app.fullname" . }}-postgres-init \
-                job/{{ include "hush-am-demo-app.fullname" . }}-postgres-wait
+                deployment/{{ include "hush-am-demo-app.postgresName" . }} \
+                service/{{ include "hush-am-demo-app.postgresName" . }} \
+                configmap/{{ include "hush-am-demo-app.postgresName" . }}-init \
+                job/{{ include "hush-am-demo-app.postgresName" . }}-wait
               echo "Postgres hook resources removed."
