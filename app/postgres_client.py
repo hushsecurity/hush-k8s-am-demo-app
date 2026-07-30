@@ -17,15 +17,35 @@ POSTGRES_USERNAME = os.getenv("POSTGRES_USERNAME")
 POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 STATIC_SECRET = os.getenv("STATIC_SECRET")
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "15"))
+SECRET_REVEAL_CHARS = int(os.getenv("SECRET_REVEAL_CHARS", "4"))
 
 
-def log_static_secret_status() -> None:
+def fingerprint(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:8]
+
+
+def redact(value: str) -> str:
+    """Leading characters plus a fingerprint: enough to see a rotation."""
+    if not value:
+        return "<empty>"
+
+    shown = value[:SECRET_REVEAL_CHARS]
+    hidden = "*" * max(len(value) - SECRET_REVEAL_CHARS, 0)
+    return f"{shown}{hidden} (len={len(value)} sha256={fingerprint(value)})"
+
+
+def log_injected_credentials() -> None:
+    logging.info(
+        "Injected postgres credential: username=%s password=%s",
+        POSTGRES_USERNAME,
+        redact(POSTGRES_PASSWORD),
+    )
+
     if not STATIC_SECRET:
         logging.warning("STATIC_SECRET was not injected")
         return
 
-    secret_hash = hashlib.sha256(STATIC_SECRET.encode("utf-8")).hexdigest()[:8]
-    logging.info("Static secret injected (hash prefix: %s)", secret_hash)
+    logging.info("Injected static secret: %s", redact(STATIC_SECRET))
 
 
 def validate_required_env() -> None:
@@ -50,6 +70,9 @@ def validate_database_access() -> None:
     )
 
     with conn.cursor() as cursor:
+        cursor.execute("SELECT current_user")
+        db_user = cursor.fetchone()[0]
+
         cursor.execute("SELECT COUNT(*) FROM users")
         count = cursor.fetchone()[0]
 
@@ -57,14 +80,18 @@ def validate_database_access() -> None:
         row = cursor.fetchone()
 
     conn.close()
-    logging.info("Validated DB access. users=%s latest=%s", count, row)
+    logging.info(
+        "Validated DB access as %s. users=%s latest=%s", db_user, count, row
+    )
 
 
 def main() -> None:
     validate_required_env()
-    log_static_secret_status()
 
     while True:
+        # Every cycle, so tailing the log shows the credential in use.
+        log_injected_credentials()
+
         try:
             validate_database_access()
         except Exception as exc:

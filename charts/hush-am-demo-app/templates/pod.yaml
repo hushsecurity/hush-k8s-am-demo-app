@@ -38,3 +38,5 @@ spec:
               value: {{ .Values.postgres.dbName | quote }}
             - name: POLL_INTERVAL_SECONDS
               value: {{ .Values.pythonClient.pollIntervalSeconds | quote }}
+            - name: SECRET_REVEAL_CHARS
+              value: {{ .Values.pythonClient.secretRevealChars | quote }}

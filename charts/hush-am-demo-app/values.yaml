@@ -21,6 +21,8 @@ pythonClient:
     tag: main
     pullPolicy: Always
   pollIntervalSeconds: 15
+  # Leading characters of the injected secrets to print, so rotation is visible.
+  secretRevealChars: 4
 
 hooks:
   kubectlImage: bitnami/kubectl:latest
