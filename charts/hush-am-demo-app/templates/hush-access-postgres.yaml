@@ -47,6 +47,144 @@ spec:
         all_in_schema: true
 ---
 apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-readwrite-all
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-readwrite-all
+  type: postgres
+  description: Read and write access to both demo tables
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [SELECT, INSERT, UPDATE, DELETE]
+        object_names: ["orders", "payments"]
+---
+apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-read-all
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-read-all
+  type: postgres
+  description: Read access to both demo tables
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [SELECT]
+        object_names: ["orders", "payments"]
+---
+apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-write-all
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-write-all
+  type: postgres
+  description: Write access to both demo tables
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [INSERT, UPDATE, DELETE]
+        object_names: ["orders", "payments"]
+---
+apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-read-payments-readwrite
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-read-payments-readwrite
+  type: postgres
+  description: Read access to orders, read and write access to payments
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [SELECT]
+        object_names: ["orders"]
+      - object_type: TABLE
+        privileges: [SELECT, INSERT, UPDATE, DELETE]
+        object_names: ["payments"]
+---
+apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-write-payments-readwrite
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-write-payments-readwrite
+  type: postgres
+  description: Write access to orders, read and write access to payments
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [INSERT, UPDATE, DELETE]
+        object_names: ["orders"]
+      - object_type: TABLE
+        privileges: [SELECT, INSERT, UPDATE, DELETE]
+        object_names: ["payments"]
+---
+apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-readwrite-payments-read
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-readwrite-payments-read
+  type: postgres
+  description: Read and write access to orders, read access to payments
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [SELECT, INSERT, UPDATE, DELETE]
+        object_names: ["orders"]
+      - object_type: TABLE
+        privileges: [SELECT]
+        object_names: ["payments"]
+---
+apiVersion: am.hush.security/v1alpha1
+kind: AccessPrivilege
+metadata:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-readwrite-payments-write
+  namespace: {{ .Values.hush.namespace }}
+spec:
+  name: {{ include "hush-am-demo-app.fullname" . }}-orders-readwrite-payments-write
+  type: postgres
+  description: Read and write access to orders, write access to payments
+  config:
+    grants:
+      - object_type: SCHEMA
+        privileges: [USAGE]
+        object_names: ["public"]
+      - object_type: TABLE
+        privileges: [SELECT, INSERT, UPDATE, DELETE]
+        object_names: ["orders"]
+      - object_type: TABLE
+        privileges: [INSERT, UPDATE, DELETE]
+        object_names: ["payments"]
+---
+apiVersion: am.hush.security/v1alpha1
 kind: AccessPolicy
 metadata:
   name: {{ .Values.hush.postgresCredential.policyName }}
