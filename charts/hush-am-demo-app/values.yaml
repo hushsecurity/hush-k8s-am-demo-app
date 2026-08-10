@@ -37,6 +37,12 @@ hush:
   managePolicyEnabled: false
   policyEnabled: true
 
+  # When false, accessPrivilegeRefs is left off the Postgres policy, so the
+  # privileges attached to it can be chosen from the Hush UI without the
+  # operator reverting them. A policy created this way carries no privileges at
+  # all, so install with true and only then upgrade with false.
+  managePolicyPrivileges: true
+
   postgresCredential:
     name: hush-am-demo-app-postgres
     policyName: hush-am-demo-app-dynamic-policy

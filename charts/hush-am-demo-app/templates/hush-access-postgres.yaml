@@ -178,8 +178,10 @@ spec:
   {{- end }}
   accessCredentialRef:
     name: {{ .Values.hush.postgresCredential.name }}
+  {{- if .Values.hush.managePolicyPrivileges }}
   accessPrivilegeRefs:
     - name: {{ include "hush-am-demo-app.fullname" . }}-readwrite-all
+  {{- end }}
   attestationCriteria:
     - type: "k8s:ns"
       value: {{ .Release.Namespace }}
