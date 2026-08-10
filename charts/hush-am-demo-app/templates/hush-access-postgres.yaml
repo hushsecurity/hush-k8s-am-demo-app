@@ -30,25 +30,6 @@ spec:
 apiVersion: am.hush.security/v1alpha1
 kind: AccessPrivilege
 metadata:
-  name: {{ .Values.hush.postgresCredential.privilegeName }}
-  namespace: {{ .Values.hush.namespace }}
-spec:
-  name: {{ .Values.hush.postgresCredential.privilegeName }}
-  type: postgres
-  description: Read-only privilege for setup validation queries
-  config:
-    grants:
-      - object_type: SCHEMA
-        privileges: [USAGE]
-        object_names: ["public"]
-      - object_type: TABLE
-        privileges: [SELECT]
-        object_names: ["public"]
-        all_in_schema: true
----
-apiVersion: am.hush.security/v1alpha1
-kind: AccessPrivilege
-metadata:
   name: {{ include "hush-am-demo-app.fullname" . }}-readwrite-all
   namespace: {{ .Values.hush.namespace }}
 spec:
@@ -198,7 +179,7 @@ spec:
   accessCredentialRef:
     name: {{ .Values.hush.postgresCredential.name }}
   accessPrivilegeRefs:
-    - name: {{ .Values.hush.postgresCredential.privilegeName }}
+    - name: {{ include "hush-am-demo-app.fullname" . }}-readwrite-all
   attestationCriteria:
     - type: "k8s:ns"
       value: {{ .Release.Namespace }}

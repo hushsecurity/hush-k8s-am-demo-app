@@ -39,7 +39,6 @@ hush:
 
   postgresCredential:
     name: hush-am-demo-app-postgres
-    privilegeName: hush-am-demo-app-postgres-read
     policyName: hush-am-demo-app-dynamic-policy
     # Host as seen by Hush UAM API (service DNS)
     host: ""

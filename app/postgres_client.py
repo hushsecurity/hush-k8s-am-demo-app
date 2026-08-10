@@ -2,8 +2,10 @@ import hashlib
 import logging
 import os
 import time
+from functools import partial
 
 import psycopg2
+from psycopg2 import sql
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,6 +20,7 @@ POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 STATIC_SECRET = os.getenv("STATIC_SECRET")
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "15"))
 SECRET_REVEAL_CHARS = int(os.getenv("SECRET_REVEAL_CHARS", "4"))
+TABLES = ("orders", "payments")
 
 
 def fingerprint(value: str) -> str:
@@ -60,7 +63,49 @@ def validate_required_env() -> None:
     raise SystemExit(1)
 
 
-def validate_database_access() -> None:
+def read_table(cursor, table: str) -> str:
+    ident = sql.Identifier(table)
+
+    cursor.execute(sql.SQL("SELECT COUNT(*) FROM {}").format(ident))
+    rows = cursor.fetchone()[0]
+
+    cursor.execute(
+        sql.SQL(
+            "SELECT ref, to_char(written_at, 'HH24:MI:SS') FROM {} "
+            "ORDER BY written_at DESC LIMIT 1"
+        ).format(ident)
+    )
+    latest = cursor.fetchone()
+
+    if latest is None:
+        return f"rows={rows}"
+
+    return f"rows={rows} latest={latest[0]}@{latest[1]}"
+
+
+def write_table(cursor, table: str, ref: str) -> str:
+    cursor.execute(
+        sql.SQL("INSERT INTO {} (ref) VALUES (%s)").format(sql.Identifier(table)),
+        (ref,),
+    )
+    return f"ref={ref}"
+
+
+def run_operation(conn, operation: str, table: str, work) -> bool:
+    try:
+        with conn.cursor() as cursor:
+            detail = work(cursor)
+        conn.commit()
+    except psycopg2.Error as exc:
+        conn.rollback()
+        logging.error("%s %s: FAILED %s", operation, table, str(exc).strip())
+        return False
+
+    logging.info("%s %s: OK %s", operation, table, detail)
+    return True
+
+
+def exercise_tables() -> None:
     conn = psycopg2.connect(
         host=POSTGRES_HOST,
         port=POSTGRES_PORT,
@@ -69,20 +114,34 @@ def validate_database_access() -> None:
         password=POSTGRES_PASSWORD,
     )
 
-    with conn.cursor() as cursor:
-        cursor.execute("SELECT current_user")
-        db_user = cursor.fetchone()[0]
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT current_user")
+            db_user = cursor.fetchone()[0]
 
-        cursor.execute("SELECT COUNT(*) FROM users")
-        count = cursor.fetchone()[0]
+        logging.info("Connected to %s as %s", POSTGRES_DB, db_user)
 
-        cursor.execute("SELECT name, email FROM users ORDER BY id DESC LIMIT 1")
-        row = cursor.fetchone()
+        outcomes = []
+        for table in TABLES:
+            outcomes.append(
+                run_operation(conn, "read", table, partial(read_table, table=table))
+            )
+            outcomes.append(
+                run_operation(
+                    conn,
+                    "write",
+                    table,
+                    partial(write_table, table=table, ref=db_user),
+                )
+            )
 
-    conn.close()
-    logging.info(
-        "Validated DB access as %s. users=%s latest=%s", db_user, count, row
-    )
+        logging.info(
+            "Cycle done: %s/%s operations succeeded",
+            sum(outcomes),
+            len(outcomes),
+        )
+    finally:
+        conn.close()
 
 
 def main() -> None:
@@ -93,9 +152,9 @@ def main() -> None:
         log_injected_credentials()
 
         try:
-            validate_database_access()
+            exercise_tables()
         except Exception as exc:
-            logging.error("DB validation failed: %s", exc)
+            logging.error("DB connection failed: %s", exc)
 
         time.sleep(POLL_INTERVAL_SECONDS)
 
