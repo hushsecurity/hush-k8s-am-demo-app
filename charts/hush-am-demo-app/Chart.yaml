@@ -2,5 +2,5 @@ apiVersion: v2
 name: hush-am-demo-app
 description: Helm chart that validates Postgres + Hush credential injection setup
 type: application
-version: 0.2.0
-appVersion: "0.2.0"
+version: 0.3.0
+appVersion: "0.3.0"
