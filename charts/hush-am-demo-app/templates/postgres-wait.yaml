@@ -51,7 +51,7 @@ spec:
               DEADLINE=$(( $(date +%s) + TIMEOUT_SECONDS ))
               while true; do
                 if pg_isready -q && \
-                   psql -tAc 'SELECT count(*) FROM users' >/dev/null 2>&1; then
+                   psql -tAc 'SELECT count(*) FROM orders' >/dev/null 2>&1; then
                   echo "Postgres is accepting connections and the seed data is present."
                   exit 0
                 fi

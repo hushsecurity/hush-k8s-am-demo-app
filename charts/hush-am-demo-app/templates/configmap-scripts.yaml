@@ -12,15 +12,20 @@ metadata:
     helm.sh/hook-weight: "-25"
 data:
   01-init.sql: |
-    CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE
+    CREATE TABLE IF NOT EXISTS orders (
+      ref TEXT NOT NULL,
+      written_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
-    INSERT INTO users (name, email)
-    VALUES
-      ('Alice Example', 'alice@example.com'),
-      ('Bob Example', 'bob@example.com'),
-      ('Casey Example', 'casey@example.com')
-    ON CONFLICT (email) DO NOTHING;
+    CREATE TABLE IF NOT EXISTS payments (
+      ref TEXT NOT NULL,
+      written_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    INSERT INTO orders (ref)
+    SELECT 'seed'
+    WHERE NOT EXISTS (SELECT 1 FROM orders WHERE ref = 'seed');
+
+    INSERT INTO payments (ref)
+    SELECT 'seed'
+    WHERE NOT EXISTS (SELECT 1 FROM payments WHERE ref = 'seed');
