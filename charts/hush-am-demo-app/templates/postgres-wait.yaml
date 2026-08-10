@@ -49,12 +49,7 @@ spec:
               set -u
               echo "Waiting up to ${TIMEOUT_SECONDS}s for Postgres at ${PGHOST}:${PGPORT}..."
               DEADLINE=$(( $(date +%s) + TIMEOUT_SECONDS ))
-              while true; do
-                if pg_isready -q && \
-                   psql -tAc 'SELECT count(*) FROM orders' >/dev/null 2>&1; then
-                  echo "Postgres is accepting connections and the seed data is present."
-                  exit 0
-                fi
+              while ! pg_isready -q; do
                 if [ "$(date +%s)" -ge "$DEADLINE" ]; then
                   echo "Timed out waiting for Postgres after ${TIMEOUT_SECONDS}s." >&2
                   pg_isready || true
@@ -63,3 +58,14 @@ spec:
                 echo "  not ready yet, retrying..."
                 sleep 2
               done
+              echo "Postgres is accepting connections. Applying the seed script..."
+              psql -v ON_ERROR_STOP=1 -q -f /schema/01-init.sql
+              echo "Seed script applied."
+          volumeMounts:
+            - name: schema
+              mountPath: /schema
+              readOnly: true
+      volumes:
+        - name: schema
+          configMap:
+            name: {{ include "hush-am-demo-app.postgresName" . }}-init
